@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Generator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 0;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            color: #1877f2;
+            margin-bottom: 25px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .checkbox-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+        }
+        .checkbox-group input {
+            margin-right: 5px;
+        }
+         .checkbox-group label {
+            margin-bottom: 0;
+            font-weight: normal;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #1877f2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #166fe5;
+        }
+        #copyButton {
+            background-color: #42b72a;
+            margin-top: 10px;
+        }
+        #copyButton:hover {
+            background-color: #36a420;
+        }
+        .output-area {
+            background-color: #e9ebee;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 10px;
+            min-height: 160px;
+            overflow-y: auto;
+            word-break: break-all;
+        }
+        .output-area div {
+            padding: 2px 5px;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+        }
+        .output-area div:hover {
+            background-color: #d8dade;
+        }
+        .copied {
+            background-color: #c8e6c9 !important; /* Green flash for successful copy */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Password Generator</h1>
+
+        <div style="display: flex; gap: 15px;">
+            <div class="form-group" style="width: 50%;">
+                <label for="passwordCount">Password Count:</label>
+                <input type="number" id="passwordCount" value="5" min="1">
+            </div>
+            <div class="form-group" style="width: 50%;">
+                <label for="desiredLength">Total Length:</label>
+                <input type="number" id="desiredLength" value="16" min="1">
+            </div>
+        </div>
+
+        <label>Random Character Types:</label>
+        <div class="checkbox-container">
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeSymbols" checked>
+                <label for="includeSymbols">Symbols</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeLowercase" checked>
+                <label for="includeLowercase">Lowercase</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeNumbers" checked>
+                <label for="includeNumbers">Numbers</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeUppercase" checked>
+                <label for="includeUppercase">Uppercase</label>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="nameList">Name List (leave blank for random passwords):</label>
+            <textarea id="nameList" placeholder="Enter names here..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="appendText">Append Text to End (Optional):</label>
+            <input type="text" id="appendText" placeholder="e.g., 2025 or #end">
+        </div>
+
+        <div class="checkbox-group" style="margin-top: -10px; margin-bottom: 20px;">
+            <input type="checkbox" id="includeLastName">
+            <label for="includeLastName">Include Last Name</label>
+        </div>
+        
+        <button onclick="generatePasswords()">Generate Passwords</button>
+
+        <div class="form-group" style="margin-top: 25px;">
+            <label for="output">Generated Passwords (Click to copy):</label>
+            <div id="output" class="output-area"></div>
+        </div>
+        
+        <button id="copyButton" onclick="copyAll()">Copy All</button>
+    </div>
+
+    <script>
+        function generatePasswords() {
+            const nameListValue = document.getElementById('nameList').value.trim();
+            const passwordCount = document.getElementById('passwordCount').value;
+            const desiredLength = parseInt(document.getElementById('desiredLength').value) || 0;
+            const appendTextValue = document.getElementById('appendText').value;
+            const outputArea = document.getElementById('output');
+            let generatedPasswords = [];
+
+            let characterPool = '';
+            if (document.getElementById('includeSymbols').checked) characterPool += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+            if (document.getElementById('includeLowercase').checked) characterPool += 'abcdefghijklmnopqrstuvwxyz';
+            if (document.getElementById('includeNumbers').checked) characterPool += '0123456789';
+            if (document.getElementById('includeUppercase').checked) characterPool += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            
+            if (characterPool === '') {
+                characterPool = 'abcdefghijklmnopqrstuvwxyz'; // Default if none selected
+            }
+
+            function getRandomString(length) {
+                let result = '';
+                if (length <= 0) return result;
+                for (let i = 0; i < length; i++) {
+                    result += characterPool.charAt(Math.floor(Math.random() * characterPool.length));
+                }
+                return result;
+            }
+
+            function createPasswordFromName(fullName) {
+                const includeLastName = document.getElementById('includeLastName').checked;
+                const parts = fullName.trim().split(/\s+/);
+                const firstName = parts[0];
+                const lastName = parts.slice(1).join('');
+                let baseName = firstName;
+
+                if (includeLastName && lastName) {
+                    baseName += lastName;
+                }
+                
+                const appendedText = appendTextValue;
+                const currentLength = baseName.length + appendedText.length;
+                
+                let randomPadding = '';
+                if (desiredLength > currentLength) {
+                    const paddingNeeded = desiredLength - currentLength;
+                    randomPadding = getRandomString(paddingNeeded);
+                }
+                
+                return baseName + randomPadding + appendedText;
+            }
+
+            if (nameListValue) {
+                const names = nameListValue.split('\n').filter(name => name.trim() !== '');
+
+                if (names.length === 1) {
+                    for (let i = 0; i < passwordCount; i++) {
+                        generatedPasswords.push(createPasswordFromName(names[0]));
+                    }
+                } else {
+                    names.forEach(fullName => {
+                        generatedPasswords.push(createPasswordFromName(fullName));
+                    });
+                }
+            } else {
+                const appendedText = appendTextValue;
+                const totalLength = desiredLength > 0 ? desiredLength : 16;
+                
+                let randomPartLength = totalLength - appendedText.length;
+                if (randomPartLength < 0) randomPartLength = 0;
+
+                for (let i = 0; i < passwordCount; i++) {
+                    const randomPart = getRandomString(randomPartLength);
+                    generatedPasswords.push(randomPart + appendedText);
+                }
+            }
+            
+            outputArea.innerHTML = ''; // Clear previous results
+            generatedPasswords.forEach(password => {
+                const passwordEl = document.createElement('div');
+                passwordEl.textContent = password;
+                passwordEl.addEventListener('click', () => {
+                    navigator.clipboard.writeText(passwordEl.textContent).then(() => {
+                        passwordEl.classList.add('copied');
+                        setTimeout(() => {
+                            passwordEl.classList.remove('copied');
+                        }, 300);
+                    });
+                });
+                outputArea.appendChild(passwordEl);
+            });
+        }
+
+        function copyAll() {
+            const outputArea = document.getElementById('output');
+            const passwordElements = outputArea.querySelectorAll('div');
+            const copyButton = document.getElementById('copyButton');
+
+            if (passwordElements.length > 0) {
+                const passwords = Array.from(passwordElements).map(el => el.textContent);
+                const textToCopy = passwords.join('\n');
+                
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const originalText = copyButton.textContent;
+                    copyButton.textContent = 'Copied!';
+                    setTimeout(() => {
+                        copyButton.textContent = originalText;
+                    }, 1000); // Revert text after 1 second
+                });
+            }
+        }
+    </script>
+
+</body>
+</html>
